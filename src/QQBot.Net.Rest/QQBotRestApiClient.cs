@@ -681,6 +681,22 @@ internal class QQBotRestApiClient : IDisposable
             .ConfigureAwait(false);
     }
 
+    public async Task<GetGroupAnnouncementsResponse> GetGroupAnnouncementsAsync(Guid groupOpenid, string? cursor,
+        int limit, RequestOptions? options = null)
+    {
+        Preconditions.NotEqual(groupOpenid, Guid.Empty, nameof(groupOpenid));
+        Preconditions.AtLeast(limit, 1, nameof(limit));
+        Preconditions.AtMost(limit, 50, nameof(limit));
+        options = RequestOptions.CreateOrClone(options);
+
+        string query = $"?cursor={Uri.EscapeDataString(cursor ?? string.Empty)}&limit={limit}";
+        BucketIds ids = new();
+        string id = groupOpenid.ToIdString();
+        return await SendAsync<GetGroupAnnouncementsResponse>(HttpMethod.Get,
+                () => $"v2/groups/{id}/announces{query}", ids, ClientBucketType.SendEdit, false, options)
+            .ConfigureAwait(false);
+    }
+
     public async Task<GetGroupMembersResponse> GetGroupMembersAsync(Guid groupOpenid, string? cursor, RequestOptions? options = null)
     {
         Preconditions.NotEqual(groupOpenid, Guid.Empty, nameof(groupOpenid));

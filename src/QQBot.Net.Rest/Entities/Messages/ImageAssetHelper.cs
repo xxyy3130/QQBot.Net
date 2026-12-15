@@ -1,5 +1,4 @@
 using System.Buffers;
-using System.Net.Mime;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using QQBot.API.Rest;
@@ -15,18 +14,21 @@ internal static class ImageAssetHelper
         RequestOptions? options)
     {
         ArgumentNullException.ThrowIfNull(stream);
-        string contentType = GetContentType(fileName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         options = RequestOptions.CreateOrClone(options);
         CancellationToken token = options.CancellationToken;
         token.ThrowIfCancellationRequested();
 
         ReadOnlyMemory<byte> image = await ReadImageAsync(stream, token).ConfigureAwait(false);
-        PrepareImageAssetResponse upload = await PrepareAsync(client, image, fileName, contentType, options)
+        ImageFileInfo imageInfo = ImageFileInfo.Parse(image.Span);
+        fileName = imageInfo.NormalizeFileName(fileName);
+        PrepareImageAssetResponse upload = await PrepareAsync(client, image, fileName, imageInfo.ContentType, options)
             .ConfigureAwait(false);
         string md5 = await client.ApiClient
-            .UploadImageAssetContentAsync(upload.PresignedUrl, image, contentType, options).ConfigureAwait(false);
+            .UploadImageAssetContentAsync(upload.PresignedUrl, image, imageInfo.ContentType, options)
+            .ConfigureAwait(false);
         token.ThrowIfCancellationRequested();
-        return await CompleteAsync(client, upload.UploadId, md5, fileName, options).ConfigureAwait(false);
+        return await CompleteAsync(client, upload.UploadId, md5, fileName, imageInfo, options).ConfigureAwait(false);
     }
 
     public static async IAsyncEnumerable<IReadOnlyCollection<ImageAsset>> GetAssetsAsync(
@@ -48,19 +50,6 @@ internal static class ImageAssetHelper
             yield return images;
             cursor = page.NextCursor;
         } while (!string.IsNullOrEmpty(cursor));
-    }
-
-    private static string GetContentType(string fileName)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
-        return Path.GetExtension(fileName).ToLowerInvariant() switch
-        {
-            ".png" => MediaTypeNames.Image.Png,
-            ".jpg" or ".jpeg" => MediaTypeNames.Image.Jpeg,
-            ".gif" => MediaTypeNames.Image.Gif,
-            ".webp" => MediaTypeNames.Image.Webp,
-            _ => throw new ArgumentException("Unsupported image file extension.", nameof(fileName))
-        };
     }
 
     private static async Task<ReadOnlyMemory<byte>> ReadImageAsync(Stream stream, CancellationToken token)
@@ -118,7 +107,7 @@ internal static class ImageAssetHelper
     }
 
     private static async Task<ImageAsset> CompleteAsync(BaseQQBotClient client, string uploadId, string md5,
-        string fileName, RequestOptions options)
+        string fileName, ImageFileInfo imageInfo, RequestOptions options)
     {
         CompleteImageAssetParams complete = new() { UploadId = uploadId, Md5 = md5 };
         CompleteImageAssetResponse result = await client.ApiClient.CompleteImageAssetAsync(complete, options)
@@ -126,7 +115,8 @@ internal static class ImageAssetHelper
         DateTimeOffset completedAt = DateTimeOffset.UtcNow;
         TimeSpan timeToLive = TimeSpan.FromSeconds(result.Ttl);
         ImageAsset asset = new(client, result.ImageId, result.Url, fileName, result.PreviewUrl,
-            timeToLive, completedAt, completedAt + timeToLive, areTimestampsEstimated: true);
+            timeToLive, completedAt, completedAt + timeToLive, areTimestampsEstimated: true,
+            size: new System.Drawing.Size(imageInfo.Width, imageInfo.Height));
         return asset;
     }
 }

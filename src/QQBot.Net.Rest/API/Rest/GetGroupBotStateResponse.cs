@@ -23,4 +23,7 @@ internal class GetGroupBotStateResponse
     [JsonPropertyName("member_role")]
     [JsonConverter(typeof(GroupMemberRoleJsonConverter))]
     public GroupMemberRole MemberRole { get; init; }
+
+    [JsonPropertyName("admin_permissions")]
+    public GroupBotAdminPermission[]? AdminPermissions { get; init; }
 }

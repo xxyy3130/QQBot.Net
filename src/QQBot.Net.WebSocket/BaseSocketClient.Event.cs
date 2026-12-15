@@ -891,6 +891,54 @@ public abstract partial class BaseSocketClient
     internal readonly AsyncEvent<Func<ISocketMessageChannel, IReadOnlyCollection<SubscribeMessageTemplateResult>, Task>> _subscribeMessageStatusUpdatedEvent = new();
 
     /// <summary>
+    ///     当群内机器人的主动消息开关变更时引发。
+    /// </summary>
+    public event Func<SocketGroupBotProactiveMessageChangedEvent, Task> GroupBotProactiveMessageChanged
+    {
+        add => _groupBotProactiveMessageChangedEvent.Add(value);
+        remove => _groupBotProactiveMessageChangedEvent.Remove(value);
+    }
+
+    internal readonly AsyncEvent<Func<SocketGroupBotProactiveMessageChangedEvent, Task>>
+        _groupBotProactiveMessageChangedEvent = new();
+
+    /// <summary>
+    ///     当群内机器人的消息接收范围变更时引发。
+    /// </summary>
+    public event Func<SocketGroupBotReceiveScopeChangedEvent, Task> GroupBotReceiveScopeChanged
+    {
+        add => _groupBotReceiveScopeChangedEvent.Add(value);
+        remove => _groupBotReceiveScopeChangedEvent.Remove(value);
+    }
+
+    internal readonly AsyncEvent<Func<SocketGroupBotReceiveScopeChangedEvent, Task>>
+        _groupBotReceiveScopeChangedEvent = new();
+
+    /// <summary>
+    ///     当机器人在群内的成员角色变更时引发。
+    /// </summary>
+    public event Func<SocketGroupMemberRoleChangedEvent, Task> GroupMemberRoleChanged
+    {
+        add => _groupMemberRoleChangedEvent.Add(value);
+        remove => _groupMemberRoleChangedEvent.Remove(value);
+    }
+
+    internal readonly AsyncEvent<Func<SocketGroupMemberRoleChangedEvent, Task>>
+        _groupMemberRoleChangedEvent = new();
+
+    /// <summary>
+    ///     当群内机器人的管理员权限项变更时引发。
+    /// </summary>
+    public event Func<SocketGroupBotPermissionChangedEvent, Task> GroupBotPermissionChanged
+    {
+        add => _groupBotPermissionChangedEvent.Add(value);
+        remove => _groupBotPermissionChangedEvent.Remove(value);
+    }
+
+    internal readonly AsyncEvent<Func<SocketGroupBotPermissionChangedEvent, Task>>
+        _groupBotPermissionChangedEvent = new();
+
+    /// <summary>
     ///     当群成员加入群组时引发。
     /// </summary>
     /// <remarks>

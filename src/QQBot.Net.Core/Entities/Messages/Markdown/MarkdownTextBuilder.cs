@@ -343,7 +343,7 @@ public class MarkdownTextBuilder : IMarkdownBuilder, IEquatable<MarkdownTextBuil
     {
         ArgumentNullException.ThrowIfNull(asset);
         EnsureStringBuilder();
-        string markup = Format.Image(asset.Url, alternative, size);
+        string markup = Format.Image(asset.Url, alternative, size ?? asset.Size);
         (_imageReferences ??= []).Add((asset, _textBuilder.Length, markup));
         _textBuilder.Append(markup);
         return this;

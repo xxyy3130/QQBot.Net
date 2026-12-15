@@ -9,6 +9,9 @@ internal class GroupBotEvent
     [GuidJsonConverter]
     public required Guid GroupOpenid { get; init; }
 
+    [JsonPropertyName("union_group_openid")]
+    public string? UnionGroupOpenId { get; init; }
+
     [JsonPropertyName("op_member_openid")]
     public required string OpMemberOpenId { get; init; }
 

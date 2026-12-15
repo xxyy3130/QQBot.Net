@@ -118,6 +118,8 @@
               topicUid: Guides.QuickReference.Group.GetInfo
             - name: 获取机器人群内状态
               topicUid: Guides.QuickReference.Group.GetBotState
+            - name: 查询群公告列表
+              topicUid: Guides.QuickReference.Group.GetAnnouncements
             - name: 入群申请列表拉取
               topicUid: Guides.QuickReference.Group.GetJoinRequests
             - name: 入群申请审批
@@ -158,6 +160,12 @@
               topicUid: Guides.QuickReference.Group.Event.AddRobot
             - name: 机器人退出群聊
               topicUid: Guides.QuickReference.Group.Event.DelRobot
+            - name: 机器人主动消息开关变更
+              topicUid: Guides.QuickReference.Group.Event.BotProactiveMessageChanged
+            - name: 机器人接收消息范围变更
+              topicUid: Guides.QuickReference.Group.Event.BotReceiveScopeChanged
+            - name: 机器人管理员权限变更
+              topicUid: Guides.QuickReference.Group.Event.BotPermissionChanged
             - name: 群聊消息接收开启
               topicUid: Guides.QuickReference.Group.Event.MsgReceive
             - name: 群聊消息接收关闭
@@ -166,6 +174,8 @@
               topicUid: Guides.QuickReference.Group.Event.MemberAdd
             - name: 群成员退出
               topicUid: Guides.QuickReference.Group.Event.MemberRemove
+            - name: 群成员角色变更
+              topicUid: Guides.QuickReference.Group.Event.MemberRoleChanged
             - name: 用户申请加群事件
               topicUid: Guides.QuickReference.Group.Event.JoinRequest
     - name: 频道管理

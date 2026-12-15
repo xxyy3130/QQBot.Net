@@ -12,12 +12,17 @@ title: 素材管理
 ```csharp
 ImageAsset image = await client.UploadImageAssetAsync("chart.png");
 MarkdownText markdown = new MarkdownTextBuilder()
-    .AppendImage(image, "行情图", new System.Drawing.Size(800, 400))
+    .AppendImage(image, "行情图")
     .Build();
 await channel.SendMessageAsync(markdown: markdown);
 ```
 
-从流上传时使用 `UploadImageAssetAsync(stream, "chart.png")`，调用方负责释放流。
+上传时，SDK 根据图片内容识别 PNG、JPEG、GIF 或 WebP 格式和宽高，并用识别出的格式设置 MIME 类型及文件扩展名。
+如果传入的文件名扩展名与图片内容不一致，SDK 会将扩展名调整为匹配的格式。
+上传所得的 `ImageAsset` 提供 `Width`、`Height` 和 `Size`；`AppendImage(image, alternative)` 会自动把图片尺寸写入 Markdown。
+显式传入 `Size` 时，优先使用显式尺寸。从素材列表查询的素材不含宽高信息，使用 `AppendImage` 时可自行传入尺寸。
+
+从流上传时使用 `UploadImageAssetAsync(stream, "chart.png")`，调用方负责释放流。文件名扩展名会按内容自动调整。
 同一机器人的多条消息可以复用素材。每次成功发送引用后，有效期按 `TimeToLive` 顺延。
 上传结果以本机收到完成回执的 UTC 时间作为 `CreatedAt` 的估算值，再加上回执中的有效期得到 `ExpiresAt`。
 此时 `AreTimestampsEstimated` 为 `true`。`Url` 是 Markdown 图片引用。如需平台返回的完整字符串，读取 `image.Url.OriginalString`。

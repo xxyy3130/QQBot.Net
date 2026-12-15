@@ -33,14 +33,21 @@ public class GroupBotState
     /// </summary>
     public GroupMemberRole Role { get; }
 
+    /// <summary>
+    ///     获取机器人在此群内的管理员权限及群主授权状态。
+    /// </summary>
+    public IReadOnlyCollection<GroupBotAdminPermission> AdminPermissions { get; }
+
     internal GroupBotState(Guid memberId, DateTimeOffset joinedAt, bool allowsProactiveMessages,
-        GroupMessageReceiveSetting receiveSetting, GroupMemberRole role)
+        GroupMessageReceiveSetting receiveSetting, GroupMemberRole role,
+        IReadOnlyCollection<GroupBotAdminPermission>? adminPermissions = null)
     {
         MemberId = memberId;
         JoinedAt = joinedAt;
         AllowsProactiveMessages = allowsProactiveMessages;
         ReceiveSetting = receiveSetting;
         Role = role;
+        AdminPermissions = adminPermissions ?? [];
     }
 
     private string DebuggerDisplay => $"{MemberId} ({Role})";

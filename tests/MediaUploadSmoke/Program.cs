@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+using System.Drawing;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Reflection;
@@ -6,6 +8,9 @@ using QQBot;
 using QQBot.Net;
 using QQBot.Net.Rest;
 using QQBot.Rest;
+
+TestImageFileInfo();
+TestMarkdownImageSize();
 
 var transport = new FakeRestClient();
 using QQBotRestClient client = new(new QQBotRestConfig
@@ -71,6 +76,150 @@ if (result.Attachment.GroupMediaFileInfo?.FileInfo != "file-info")
 
 Console.WriteLine("Concurrent confirmations, duplicate suppression, retry after failure, and completion passed.");
 
+static void TestImageFileInfo()
+{
+    (byte[] Image, string ContentType, string Extension, int Width, int Height)[] cases =
+    [
+        (CreatePng(640, 480), "image/png", ".png", 640, 480),
+        (CreateJpeg(1280, 720), "image/jpeg", ".jpg", 1280, 720),
+        (CreateGif(320, 240), "image/gif", ".gif", 320, 240),
+        (CreateWebpExtended(800, 600), "image/webp", ".webp", 800, 600),
+        (CreateWebpLossless(320, 240), "image/webp", ".webp", 320, 240),
+        (CreateWebpLossy(640, 480), "image/webp", ".webp", 640, 480)
+    ];
+
+    foreach ((byte[] image, string contentType, string extension, int width, int height) in cases)
+    {
+        ImageFileInfo info = ImageFileInfo.Parse(image);
+        if (info.ContentType != contentType || info.Width != width || info.Height != height)
+            throw new Exception($"Unexpected image metadata: {info}.");
+
+        string normalized = info.NormalizeFileName("showcard.png");
+        if (normalized != $"showcard{extension}")
+            throw new Exception($"Expected showcard{extension}, got {normalized}.");
+    }
+
+    try
+    {
+        ImageFileInfo.Parse(new byte[] { 1, 2, 3, 4 });
+        throw new Exception("Unsupported image data was accepted.");
+    }
+    catch (InvalidDataException)
+    {
+    }
+}
+
+static void TestMarkdownImageSize()
+{
+    IQQBotClient client = DispatchProxy.Create<IQQBotClient, TestQQBotClientProxy>();
+    DateTimeOffset now = DateTimeOffset.UtcNow;
+    ImageAsset asset = new(client, "image-id", new Uri("qqbot-media://image/v1/image-id"),
+        "showcard.png", new Uri("https://example.test/preview"), TimeSpan.FromDays(90),
+        now, now.AddDays(90), areTimestampsEstimated: true, size: new Size(640, 480));
+    if (asset.Width != 640 || asset.Height != 480 || asset.Size != new Size(640, 480))
+        throw new Exception("ImageAsset did not retain the detected dimensions.");
+
+    MarkdownText automatic = new MarkdownTextBuilder().AppendImage(asset, "历史名片").Build();
+    if (automatic.Text != "![历史名片 #640px #480px](qqbot-media://image/v1/image-id)")
+        throw new Exception($"Unexpected automatic image markup: {automatic.Text}");
+    if (automatic.ImageAssets.Count != 1)
+        throw new Exception("The builder did not retain the referenced image asset.");
+
+    MarkdownText explicitSize = new MarkdownTextBuilder()
+        .AppendImage(asset, "当前名片", new Size(320, 240))
+        .Build();
+    if (explicitSize.Text != "![当前名片 #320px #240px](qqbot-media://image/v1/image-id)")
+        throw new Exception($"Explicit image size was not used: {explicitSize.Text}");
+
+    Console.WriteLine("Image format detection, filename normalization, and Markdown image sizing passed.");
+}
+
+static byte[] CreatePng(int width, int height)
+{
+    byte[] image = new byte[24];
+    new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }.CopyTo(image, 0);
+    "IHDR"u8.CopyTo(image.AsSpan(12));
+    BinaryPrimitives.WriteUInt32BigEndian(image.AsSpan(16), (uint)width);
+    BinaryPrimitives.WriteUInt32BigEndian(image.AsSpan(20), (uint)height);
+    return image;
+}
+
+static byte[] CreateJpeg(int width, int height)
+{
+    byte[] image = new byte[21];
+    image[0] = 0xff;
+    image[1] = 0xd8;
+    image[2] = 0xff;
+    image[3] = 0xc0;
+    image[4] = 0;
+    image[5] = 17;
+    image[6] = 8;
+    BinaryPrimitives.WriteUInt16BigEndian(image.AsSpan(7), (ushort)height);
+    BinaryPrimitives.WriteUInt16BigEndian(image.AsSpan(9), (ushort)width);
+    return image;
+}
+
+static byte[] CreateGif(int width, int height)
+{
+    byte[] image = new byte[10];
+    "GIF89a"u8.CopyTo(image);
+    BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(6), (ushort)width);
+    BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(8), (ushort)height);
+    return image;
+}
+
+static byte[] CreateWebpExtended(int width, int height)
+{
+    byte[] image = new byte[30];
+    "RIFF"u8.CopyTo(image);
+    BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(4), (uint)(image.Length - 8));
+    "WEBP"u8.CopyTo(image.AsSpan(8));
+    "VP8X"u8.CopyTo(image.AsSpan(12));
+    BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(16), 10);
+    WriteUInt24LittleEndian(image.AsSpan(24), (uint)(width - 1));
+    WriteUInt24LittleEndian(image.AsSpan(27), (uint)(height - 1));
+    return image;
+}
+
+static byte[] CreateWebpLossless(int width, int height)
+{
+    byte[] image = new byte[26];
+    "RIFF"u8.CopyTo(image);
+    BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(4), (uint)(image.Length - 8));
+    "WEBP"u8.CopyTo(image.AsSpan(8));
+    "VP8L"u8.CopyTo(image.AsSpan(12));
+    BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(16), 5);
+    image[20] = 0x2f;
+    image[21] = (byte)(width - 1);
+    image[22] = (byte)(((width - 1) >> 8) | (((height - 1) & 0x03) << 6));
+    image[23] = (byte)((height - 1) >> 2);
+    image[24] = (byte)((height - 1) >> 10);
+    return image;
+}
+
+static byte[] CreateWebpLossy(int width, int height)
+{
+    byte[] image = new byte[30];
+    "RIFF"u8.CopyTo(image);
+    BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(4), (uint)(image.Length - 8));
+    "WEBP"u8.CopyTo(image.AsSpan(8));
+    "VP8 "u8.CopyTo(image.AsSpan(12));
+    BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(16), 10);
+    image[23] = 0x9d;
+    image[24] = 0x01;
+    image[25] = 0x2a;
+    BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(26), (ushort)width);
+    BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(28), (ushort)height);
+    return image;
+}
+
+static void WriteUInt24LittleEndian(Span<byte> destination, uint value)
+{
+    destination[0] = (byte)value;
+    destination[1] = (byte)(value >> 8);
+    destination[2] = (byte)(value >> 16);
+}
+
 public class GroupChannelProxy : DispatchProxy
 {
     public Guid GroupId { get; set; }
@@ -83,6 +232,12 @@ public class GroupChannelProxy : DispatchProxy
             return GroupId.ToString("N");
         throw new NotSupportedException(targetMethod?.Name);
     }
+}
+
+public class TestQQBotClientProxy : DispatchProxy
+{
+    protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
+        throw new NotSupportedException(targetMethod?.Name);
 }
 
 sealed class FakeRestClient : IRestClient

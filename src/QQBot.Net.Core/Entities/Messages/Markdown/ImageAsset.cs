@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Drawing;
 #if !NET9_0_OR_GREATER
 using Lock = System.Object;
 #endif
@@ -42,6 +43,21 @@ public class ImageAsset : IEntity<string>, IDeletable
     public string FileName { get; }
 
     /// <summary>
+    ///     获取图片宽度；通过素材列表查询的图片可能没有此信息。
+    /// </summary>
+    public int? Width { get; }
+
+    /// <summary>
+    ///     获取图片高度；通过素材列表查询的图片可能没有此信息。
+    /// </summary>
+    public int? Height { get; }
+
+    /// <summary>
+    ///     获取图片尺寸；通过素材列表查询的图片可能没有此信息。
+    /// </summary>
+    public Size? Size { get; }
+
+    /// <summary>
     ///     获取素材的上传时间。上传结果使用本机收到完成回执的时间估算，查询结果使用平台记录。
     /// </summary>
     public DateTimeOffset CreatedAt { get; }
@@ -71,12 +87,16 @@ public class ImageAsset : IEntity<string>, IDeletable
     }
 
     internal ImageAsset(IQQBotClient client, string id, Uri url, string fileName, Uri previewUrl,
-        TimeSpan timeToLive, DateTimeOffset createdAt, DateTimeOffset expiresAt, bool areTimestampsEstimated)
+        TimeSpan timeToLive, DateTimeOffset createdAt, DateTimeOffset expiresAt, bool areTimestampsEstimated,
+        Size? size = null)
     {
         _client = client;
         Id = id;
         Url = url;
         FileName = fileName;
+        Size = size;
+        Width = size?.Width;
+        Height = size?.Height;
         PreviewUrl = previewUrl;
         TimeToLive = timeToLive;
         CreatedAt = createdAt;

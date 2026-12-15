@@ -301,8 +301,13 @@ public partial class QQBotSocketClient : BaseSocketClient, IQQBotClient
     internal SocketDMChannel GetOrCreateDMChannel(ClientState state, ulong id, SocketGuildUser recipient) =>
         state.GetOrAddDMChannel(id, _ => SocketDMChannel.Create(this, state, id, recipient));
 
-    internal SocketGroupChannel GetOrCreateGroupChannel(ClientState state, Guid id) =>
-        state.GetOrAddGroupChannel(id, _ => SocketGroupChannel.Create(this, state, id));
+    internal SocketGroupChannel GetOrCreateGroupChannel(ClientState state, Guid id,
+        string? unionGroupOpenId = null)
+    {
+        SocketGroupChannel channel = state.GetOrAddGroupChannel(id, _ => SocketGroupChannel.Create(this, state, id));
+        channel.SetUnionGroupOpenId(unionGroupOpenId);
+        return channel;
+    }
 
     internal SocketGlobalUser GetOrCreateUser(ClientState state, User model) =>
         state.GetOrAddGlobalUser(model.Id, _ => SocketGlobalUser.Create(this, state, model));
@@ -789,6 +794,18 @@ public partial class QQBotSocketClient : BaseSocketClient, IQQBotClient
                 break;
             case "GROUP_MEMBER_REMOVE":
                 await HandleGroupMemberRemovedAsync(payload).ConfigureAwait(false);
+                break;
+            case "GROUP_BOT_PROACTIVE_MSG_CHANGE":
+                await HandleGroupBotProactiveMessageChangedAsync(payload).ConfigureAwait(false);
+                break;
+            case "GROUP_BOT_RECV_SCOPE_CHANGE":
+                await HandleGroupBotReceiveScopeChangedAsync(payload).ConfigureAwait(false);
+                break;
+            case "GROUP_MEMBER_ROLE_CHANGE":
+                await HandleGroupMemberRoleChangedAsync(payload).ConfigureAwait(false);
+                break;
+            case "GROUP_BOT_PERMISSION_CHANGE":
+                await HandleGroupBotPermissionChangedAsync(payload).ConfigureAwait(false);
                 break;
             case "SUBSCRIBE_MESSAGE_STATUS":
                 await HandleSubscribeMessageStatusAsync(payload).ConfigureAwait(false);

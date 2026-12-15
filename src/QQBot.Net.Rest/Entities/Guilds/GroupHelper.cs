@@ -18,7 +18,8 @@ internal static class GroupHelper
             .GetGroupInfoAsync(channel.Id, options).ConfigureAwait(false);
         return new GroupInfo(model.GroupOpenId, model.GroupName ?? string.Empty,
             model.GroupFingerMemo ?? string.Empty, model.GroupClassText ?? string.Empty,
-            model.GroupTags ?? [], model.GroupMemberNum);
+            model.GroupTags ?? [], model.GroupMemberNum, model.UnionGroupOpenId,
+            model.OwnerOpenId, model.OwnerUnionOpenId);
     }
 
     public static async Task<GroupBotState> GetBotStateAsync(IGroupChannel channel, BaseQQBotClient client,
@@ -27,7 +28,24 @@ internal static class GroupHelper
         GetGroupBotStateResponse model = await client.ApiClient
             .GetGroupBotStateAsync(channel.Id, options).ConfigureAwait(false);
         return new GroupBotState(model.MemberOpenId, model.JoinedAt, model.AllowProactiveMsg,
-            model.RecvMsgSetting, model.MemberRole);
+            model.RecvMsgSetting, model.MemberRole,
+            model.AdminPermissions?.Select(x => new GroupBotAdminPermission(x.Permission, x.GroupAuthorized)).ToArray());
+    }
+
+    public static IAsyncEnumerable<IReadOnlyCollection<GroupAnnouncement>> GetAnnouncementsAsync(
+        IGroupChannel channel, BaseQQBotClient client, RequestOptions? options)
+    {
+        return new PagedAsyncEnumerable<GroupAnnouncement>(
+            QQBotConfig.MaxGroupAnnouncementsPerBatch,
+            async (info, _) =>
+            {
+                GetGroupAnnouncementsResponse response = await client.ApiClient
+                    .GetGroupAnnouncementsAsync(channel.Id, info.Cookie,
+                        QQBotConfig.MaxGroupAnnouncementsPerBatch, options).ConfigureAwait(false);
+                info.Cookie = response.NextCursor;
+                return response.Announces.Select(x => ToGroupAnnouncement(channel, x)).ToArray();
+            },
+            nextPage: (info, _) => !string.IsNullOrEmpty(info.Cookie));
     }
 
     public static async Task<IGroupMember?> GetMemberAsync(IGroupChannel channel, BaseQQBotClient client,
@@ -257,4 +275,15 @@ internal static class GroupHelper
             model.InvitedBy is { } invitedBy && invitedBy != Guid.Empty ? invitedBy : null,
             model.RiskTips, verifyInfo);
     }
+
+    private static GroupAnnouncement ToGroupAnnouncement(IGroupChannel channel,
+        GroupAnnouncementResponse model) =>
+        new(channel, model.Content, model.PublishTime, model.Pinned, model.PublisherOpenId,
+            model.PublisherName, model.ReadCount, model.Images ?? [],
+            model.Type switch
+            {
+                "announcement" => GroupAnnouncementType.Announcement,
+                "instruction" => GroupAnnouncementType.Instruction,
+                _ => GroupAnnouncementType.Unknown
+            });
 }

@@ -29,6 +29,8 @@ MarkdownText c = new MarkdownTextBuilder(sb).Build();
 对于在 <xref:QQBot.IUserChannel> 与 <xref:QQBot.IGroupChannel> 发送的 Markdown，可通过
 `ForceVerifyImageResource` 控制图片资源校验行为（文字子频道与频道私信忽略此选项）。
 
+使用 `MarkdownTextBuilder.AppendImage(ImageAsset, ...)` 添加上传的图片时，SDK 会自动加入图片尺寸；
+传入 `Size` 可覆盖自动尺寸。普通 URL 图片仍可通过 `AppendImage(url, alternative, size)` 指定尺寸。
 关于上传和复用 Markdown 图片，请参阅[素材管理](xref:Guides.QuickReference.Message.MaterialManagement)。
 
 ### [模板 Markdown（已弃用）]

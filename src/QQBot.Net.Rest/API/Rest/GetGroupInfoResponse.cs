@@ -23,4 +23,13 @@ internal class GetGroupInfoResponse
 
     [JsonPropertyName("group_member_num")]
     public int GroupMemberNum { get; init; }
+
+    [JsonPropertyName("union_group_openid")]
+    public string? UnionGroupOpenId { get; init; }
+
+    [JsonPropertyName("owner_openid")]
+    public string? OwnerOpenId { get; init; }
+
+    [JsonPropertyName("owner_union_openid")]
+    public string? OwnerUnionOpenId { get; init; }
 }

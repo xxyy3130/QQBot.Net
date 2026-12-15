@@ -10,9 +10,15 @@ namespace QQBot.WebSocket;
 public class SocketGroupChannel : SocketChannel, IGroupChannel, ISocketMessageChannel
 {
     private readonly MessageCache? _messages;
+    private string? _unionGroupOpenId;
 
     /// <inheritdoc cref="QQBot.IGroupChannel.Id" />
     public new Guid Id { get; }
+
+    /// <summary>
+    ///     获取此群在绑定的互联应用中的统一群标识；未绑定互联应用或尚未收到该字段时可能没有值。
+    /// </summary>
+    public string? UnionGroupOpenId => Volatile.Read(ref _unionGroupOpenId);
 
     /// <inheritdoc />
     public IReadOnlyCollection<SocketMessage> CachedMessages => _messages?.Messages ?? [];
@@ -33,6 +39,12 @@ public class SocketGroupChannel : SocketChannel, IGroupChannel, ISocketMessageCh
     }
 
     internal void AddMessage(SocketMessage message) => _messages?.Add(message);
+
+    internal void SetUnionGroupOpenId(string? unionGroupOpenId)
+    {
+        if (!string.IsNullOrWhiteSpace(unionGroupOpenId))
+            Volatile.Write(ref _unionGroupOpenId, unionGroupOpenId);
+    }
 
     private string DebuggerDisplay => $"Unknown ({Id}, Group)";
 
@@ -71,6 +83,11 @@ public class SocketGroupChannel : SocketChannel, IGroupChannel, ISocketMessageCh
     /// <inheritdoc cref="QQBot.IGroupChannel.GetBotStateAsync(QQBot.RequestOptions)" />
     public Task<GroupBotState> GetBotStateAsync(RequestOptions? options = null) =>
         GroupHelper.GetBotStateAsync(this, Client, options);
+
+    /// <inheritdoc cref="QQBot.IGroupChannel.GetAnnouncementsAsync(QQBot.RequestOptions)" />
+    public IAsyncEnumerable<IReadOnlyCollection<GroupAnnouncement>> GetAnnouncementsAsync(
+        RequestOptions? options = null) =>
+        GroupHelper.GetAnnouncementsAsync(this, Client, options);
 
     /// <inheritdoc cref="QQBot.IGroupChannel.GetMembersAsync(QQBot.RequestOptions)" />
     public IAsyncEnumerable<IReadOnlyCollection<IGroupMember>> GetMembersAsync(RequestOptions? options = null) =>

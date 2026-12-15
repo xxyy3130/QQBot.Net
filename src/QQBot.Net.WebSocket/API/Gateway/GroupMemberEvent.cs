@@ -9,6 +9,9 @@ internal class GroupMemberEvent
     [GuidJsonConverter]
     public required Guid GroupOpenid { get; init; }
 
+    [JsonPropertyName("union_group_openid")]
+    public string? UnionGroupOpenId { get; init; }
+
     [JsonPropertyName("member_openid")]
     public string? MemberOpenId { get; init; }
 

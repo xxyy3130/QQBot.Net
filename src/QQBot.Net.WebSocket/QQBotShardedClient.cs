@@ -379,6 +379,14 @@ public partial class QQBotShardedClient : BaseSocketClient, IQQBotClient
         client.GroupMemberLeft += (group, user, operatorUser) => _groupMemberLeftEvent.InvokeAsync(group, user, operatorUser);
         client.GroupActiveMessageAllowed += (group, user) => _groupActiveMessageAllowedEvent.InvokeAsync(group, user);
         client.GroupActiveMessageRejected += (group, user) => _groupActiveMessageRejectedEvent.InvokeAsync(group, user);
+        client.GroupBotProactiveMessageChanged += change =>
+            _groupBotProactiveMessageChangedEvent.InvokeAsync(change);
+        client.GroupBotReceiveScopeChanged += change =>
+            _groupBotReceiveScopeChangedEvent.InvokeAsync(change);
+        client.GroupMemberRoleChanged += change =>
+            _groupMemberRoleChangedEvent.InvokeAsync(change);
+        client.GroupBotPermissionChanged += change =>
+            _groupBotPermissionChangedEvent.InvokeAsync(change);
 
         client.UserAdded += (user, source, callbackData) => _userAddedEvent.InvokeAsync(user, source, callbackData);
         client.UserRemoved += user => _userRemovedEvent.InvokeAsync(user);

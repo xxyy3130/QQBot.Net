@@ -28,6 +28,9 @@ internal class MessageCreatedEvent
     [GuidJsonConverter]
     public Guid? GroupOpenId { get; init; }
 
+    [JsonPropertyName("union_group_openid")]
+    public string? UnionGroupOpenId { get; init; }
+
     [JsonPropertyName("timestamp")]
     [DateTimeOffsetTimestampJsonConverter(Unit = DateTimeOffsetTimestampJsonConverter.Format.RFC3339)]
     public required DateTimeOffset Timestamp { get; init; }

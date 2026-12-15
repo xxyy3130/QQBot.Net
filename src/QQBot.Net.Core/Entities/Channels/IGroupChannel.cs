@@ -41,6 +41,13 @@ public interface IGroupChannel : IMessageChannel, IMediaUploadChannel, IEntity<G
     Task<GroupBotState> GetBotStateAsync(RequestOptions? options = null);
 
     /// <summary>
+    ///     以游标分页的形式获取此群的公告和入群须知。
+    /// </summary>
+    /// <param name="options"> 发送请求时要使用的选项。 </param>
+    /// <returns> 一个表示异步操作的可枚举集合，包含此群的公告和入群须知。 </returns>
+    IAsyncEnumerable<IReadOnlyCollection<GroupAnnouncement>> GetAnnouncementsAsync(RequestOptions? options = null);
+
+    /// <summary>
     ///     获取此群内的所有成员。
     /// </summary>
     /// <remarks>

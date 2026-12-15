@@ -24,7 +24,7 @@ public class QQBotConfig
     /// <summary>
     ///     获取 QQBot.Net 在每个请求中使用的用户代理。
     /// </summary>
-    public static string UserAgent { get; } = $"QQBot (https://github.com/gehongyan/QQBot.Net, v{Version})";
+    public static string UserAgent { get; } = $"QQBot (https://github.com/xxyy3130/QQBot.Net, v{Version})";
 
     /// <summary>
     ///     获取 QQ Bot API 请求的根 URL。
@@ -70,6 +70,11 @@ public class QQBotConfig
     ///     获取每请求获取群成员的最大数量。
     /// </summary>
     public const int MaxGroupMembersPerBatch = 30;
+
+    /// <summary>
+    ///     获取 QQBot.Net 单次查询群公告时请求的最大数量。
+    /// </summary>
+    public const int MaxGroupAnnouncementsPerBatch = 50;
 
     /// <summary>
     ///     获取每请求获取入群申请的最大数量。

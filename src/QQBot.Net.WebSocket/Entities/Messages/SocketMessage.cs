@@ -16,6 +16,11 @@ public abstract class SocketMessage : SocketEntity<string>, IMessage
     /// <inheritdoc cref="QQBot.IMessage.Channel" />
     public ISocketMessageChannel Channel { get; }
 
+    /// <summary>
+    ///     获取此群消息所属群在绑定的互联应用中的统一群标识；非群消息或平台未提供时为 <see langword="null"/>。
+    /// </summary>
+    public string? UnionGroupOpenId { get; private set; }
+
     /// <inheritdoc cref="QQBot.IMessage.Author" />
     public SocketUser Author { get; }
 
@@ -77,6 +82,9 @@ public abstract class SocketMessage : SocketEntity<string>, IMessage
     {
         Content = model.Content;
         Timestamp = model.Timestamp;
+        UnionGroupOpenId = model.UnionGroupOpenId;
+        if (Channel is SocketGroupChannel groupChannel)
+            groupChannel.SetUnionGroupOpenId(model.UnionGroupOpenId);
         if (model.Attachments is { Length: > 0 } attachments)
             Attachments = [..attachments.Select(SocketMessageHelper.CreateAttachment)];
 
