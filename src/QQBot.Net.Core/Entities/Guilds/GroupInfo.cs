@@ -41,7 +41,7 @@ public class GroupInfo
     /// <summary>
     ///     获取此群在绑定的互联应用中的统一群标识；未绑定互联应用时可能没有值。
     /// </summary>
-    public string? UnionGroupOpenId { get; }
+    public string? GroupUnionOpenId { get; }
 
     /// <summary>
     ///     获取群主在当前应用中的 OpenID。
@@ -54,7 +54,7 @@ public class GroupInfo
     public string? OwnerUnionOpenId { get; }
 
     internal GroupInfo(Guid id, string name, string description, string category,
-        IReadOnlyCollection<string> tags, int memberCount, string? unionGroupOpenId = null,
+        IReadOnlyCollection<string> tags, int memberCount, string? groupUnionOpenId = null,
         string? ownerOpenId = null, string? ownerUnionOpenId = null)
     {
         Id = id;
@@ -63,7 +63,7 @@ public class GroupInfo
         Category = category;
         Tags = tags;
         MemberCount = memberCount;
-        UnionGroupOpenId = unionGroupOpenId;
+        GroupUnionOpenId = groupUnionOpenId;
         OwnerOpenId = ownerOpenId;
         OwnerUnionOpenId = ownerUnionOpenId;
     }

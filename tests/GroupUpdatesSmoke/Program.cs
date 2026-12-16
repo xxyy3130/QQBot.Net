@@ -13,6 +13,7 @@ const string groupId = "AABBCCDDAABBCCDDAABBCCDDAABBCCDD";
 const string memberId = "11223344112233441122334411223344";
 const string botId = "FFEEDDCCFFEEDDCCFFEEDDCCFFEEDDCC";
 const string unionGroupId = "union-group-42";
+const string senderUnionOpenId = "99887766998877669988776699887766";
 
 await VerifyGroupRestApiAsync();
 await VerifyGatewayEventsAsync();
@@ -35,7 +36,7 @@ static async Task VerifyGroupRestApiAsync()
     var channel = (SocketGroupChannel)constructor.Invoke([client, Guid.ParseExact(groupId, "N")]);
 
     GroupInfo info = await channel.GetInfoAsync();
-    if (info.Id != Guid.ParseExact(groupId, "N") || info.UnionGroupOpenId != "union-group-42" ||
+    if (info.Id != Guid.ParseExact(groupId, "N") || info.GroupUnionOpenId != "union-group-42" ||
         info.OwnerOpenId != "owner-openid" || info.OwnerUnionOpenId != "owner-union-openid")
         throw new Exception("New group info fields were not mapped.");
 
@@ -219,6 +220,8 @@ static async Task VerifyUnionGroupIdAsync()
     MethodInfo dispatch = GetDispatchMethod();
     TaskCompletionSource<SocketGroupChannel> joined = NewCompletionSource<SocketGroupChannel>();
     TaskCompletionSource<SocketUserMessage> messageReceived = NewCompletionSource<SocketUserMessage>();
+    TaskCompletionSource<SocketUserMessage> c2cMessageReceived = NewCompletionSource<SocketUserMessage>();
+    TaskCompletionSource<SocketUserMessage> directMessageReceived = NewCompletionSource<SocketUserMessage>();
     client.JoinedGroup += (channel, _) =>
     {
         joined.TrySetResult(channel);
@@ -226,7 +229,18 @@ static async Task VerifyUnionGroupIdAsync()
     };
     client.MessageReceived += message =>
     {
-        messageReceived.TrySetResult(message);
+        switch (message.Channel)
+        {
+            case SocketUserChannel:
+                c2cMessageReceived.TrySetResult(message);
+                break;
+            case SocketDMChannel:
+                directMessageReceived.TrySetResult(message);
+                break;
+            default:
+                messageReceived.TrySetResult(message);
+                break;
+        }
         return Task.CompletedTask;
     };
 
@@ -235,20 +249,41 @@ static async Task VerifyUnionGroupIdAsync()
         group_openid = groupId, union_group_openid = unionGroupId, op_member_openid = memberId,
         timestamp = 1796119332
     });
-    if ((await joined.Task.WaitAsync(TimeSpan.FromSeconds(3))).UnionGroupOpenId != unionGroupId)
+    if ((await joined.Task.WaitAsync(TimeSpan.FromSeconds(3))).GroupUnionOpenId != unionGroupId)
         throw new Exception("Union group ID was not exposed on robot-join events.");
 
     await DispatchAsync(dispatch, client, "GROUP_MESSAGE_CREATE", new
     {
         id = "message-1", group_openid = groupId, union_group_openid = unionGroupId,
-        author = new { id = memberId }, timestamp = "2026-12-14T19:32:00+08:00",
+        author = new { id = memberId, union_openid = senderUnionOpenId },
+        timestamp = "2026-12-14T19:32:00+08:00",
         content = "hello", message_type = 0
     });
     SocketUserMessage message = await messageReceived.Task.WaitAsync(TimeSpan.FromSeconds(3));
-    if (message.UnionGroupOpenId != unionGroupId ||
+    if (message.GroupUnionOpenId != unionGroupId ||
+        message.Author.UnionOpenId != senderUnionOpenId ||
         message.Channel is not SocketGroupChannel channel ||
-        channel.UnionGroupOpenId != unionGroupId)
+        channel.GroupUnionOpenId != unionGroupId)
         throw new Exception("Union group ID was not exposed on the message and group channel.");
+
+    await DispatchAsync(dispatch, client, "C2C_MESSAGE_CREATE", new
+    {
+        id = "message-2", author = new { id = memberId, union_openid = senderUnionOpenId },
+        timestamp = "2026-12-14T19:32:01+08:00", content = "hello privately", message_type = 0
+    });
+    SocketUserMessage c2cMessage = await c2cMessageReceived.Task.WaitAsync(TimeSpan.FromSeconds(3));
+    if (c2cMessage.Author.UnionOpenId != senderUnionOpenId)
+        throw new Exception("Union OpenID was not exposed on the C2C-message author.");
+
+    await DispatchAsync(dispatch, client, "DIRECT_MESSAGE_CREATE", new
+    {
+        id = "message-3", channel_id = 22, guild_id = 11,
+        author = new { id = 789, username = "direct-user", union_openid = senderUnionOpenId },
+        timestamp = "2026-12-14T19:32:02+08:00", content = "hello directly", seq_in_channel = "1"
+    });
+    SocketUserMessage directMessage = await directMessageReceived.Task.WaitAsync(TimeSpan.FromSeconds(3));
+    if (directMessage.Author.UnionOpenId != senderUnionOpenId)
+        throw new Exception("Union OpenID was not exposed on the direct-message author.");
 }
 
 static MethodInfo GetDispatchMethod() =>

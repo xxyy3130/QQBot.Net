@@ -14,6 +14,11 @@ public abstract class SocketUser : SocketEntity<string>, IUser
     /// <inheritdoc />
     public abstract string? Avatar { get; internal set;  }
 
+    /// <summary>
+    ///     获取此用户的统一 OpenID；平台未提供时为 <see langword="null"/>。
+    /// </summary>
+    public virtual string? UnionOpenId => GlobalUser.UnionOpenIdValue;
+
     /// <inheritdoc />
     public string Mention => MentionUtils.MentionUser(this);
 

@@ -20,6 +20,6 @@ GET `/v2/groups/{group_openid}/info`
 GroupInfo info = await groupChannel.GetInfoAsync();
 ```
 
-`GroupInfo` 还包含 `UnionGroupOpenId`、`OwnerOpenId` 和 `OwnerUnionOpenId`。后两个属性分别是群主在当前应用中的 OpenID，以及平台提供时的统一标识。此接口当前限频为每个 AppID 每秒 30 次。
+`GroupInfo` 还包含 `GroupUnionOpenId`、`OwnerOpenId` 和 `OwnerUnionOpenId`。后两个属性分别是群主在当前应用中的 OpenID，以及平台提供时的统一标识。此接口当前限频为每个 AppID 每秒 30 次。
 
 [获取群基本信息]: https://bot.q.qq.com/wiki/develop/api-v2/autogen/api/v2_groups_group_openid_info.get.html

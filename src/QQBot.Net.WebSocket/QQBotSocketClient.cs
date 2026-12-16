@@ -302,10 +302,10 @@ public partial class QQBotSocketClient : BaseSocketClient, IQQBotClient
         state.GetOrAddDMChannel(id, _ => SocketDMChannel.Create(this, state, id, recipient));
 
     internal SocketGroupChannel GetOrCreateGroupChannel(ClientState state, Guid id,
-        string? unionGroupOpenId = null)
+        string? groupUnionOpenId = null)
     {
         SocketGroupChannel channel = state.GetOrAddGroupChannel(id, _ => SocketGroupChannel.Create(this, state, id));
-        channel.SetUnionGroupOpenId(unionGroupOpenId);
+        channel.SetGroupUnionOpenId(groupUnionOpenId);
         return channel;
     }
 

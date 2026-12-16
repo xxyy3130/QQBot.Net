@@ -13,7 +13,7 @@ internal class GroupBotProactiveMessageChangedEvent
     public required Guid GroupOpenId { get; init; }
 
     [JsonPropertyName("union_group_openid")]
-    public string? UnionGroupOpenId { get; init; }
+    public string? GroupUnionOpenId { get; init; }
 
     [JsonPropertyName("bot_openid")]
     public required string BotOpenId { get; init; }

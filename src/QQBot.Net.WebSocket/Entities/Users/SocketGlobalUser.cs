@@ -32,6 +32,8 @@ internal class SocketGlobalUser : SocketUser
 
     internal Guid? OpenId { get; set; }
 
+    internal string? UnionOpenIdValue { get; set; }
+
     public SocketGlobalUser(QQBotSocketClient client, string id, UserScope scope)
         : base(client, id)
     {
@@ -57,6 +59,7 @@ internal class SocketGlobalUser : SocketUser
     {
         base.Update(state, model);
         OpenId = model.MemberOpenId ?? model.UserOpenId ?? model.UnionOpenId;
+        UnionOpenIdValue = model.UnionOpenId?.ToString("N").ToUpperInvariant();
     }
 
     internal void AddRef()

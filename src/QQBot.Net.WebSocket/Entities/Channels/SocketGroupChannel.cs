@@ -10,7 +10,7 @@ namespace QQBot.WebSocket;
 public class SocketGroupChannel : SocketChannel, IGroupChannel, ISocketMessageChannel
 {
     private readonly MessageCache? _messages;
-    private string? _unionGroupOpenId;
+    private string? _groupUnionOpenId;
 
     /// <inheritdoc cref="QQBot.IGroupChannel.Id" />
     public new Guid Id { get; }
@@ -18,7 +18,7 @@ public class SocketGroupChannel : SocketChannel, IGroupChannel, ISocketMessageCh
     /// <summary>
     ///     获取此群在绑定的互联应用中的统一群标识；未绑定互联应用或尚未收到该字段时可能没有值。
     /// </summary>
-    public string? UnionGroupOpenId => Volatile.Read(ref _unionGroupOpenId);
+    public string? GroupUnionOpenId => Volatile.Read(ref _groupUnionOpenId);
 
     /// <inheritdoc />
     public IReadOnlyCollection<SocketMessage> CachedMessages => _messages?.Messages ?? [];
@@ -40,10 +40,10 @@ public class SocketGroupChannel : SocketChannel, IGroupChannel, ISocketMessageCh
 
     internal void AddMessage(SocketMessage message) => _messages?.Add(message);
 
-    internal void SetUnionGroupOpenId(string? unionGroupOpenId)
+    internal void SetGroupUnionOpenId(string? groupUnionOpenId)
     {
-        if (!string.IsNullOrWhiteSpace(unionGroupOpenId))
-            Volatile.Write(ref _unionGroupOpenId, unionGroupOpenId);
+        if (!string.IsNullOrWhiteSpace(groupUnionOpenId))
+            Volatile.Write(ref _groupUnionOpenId, groupUnionOpenId);
     }
 
     private string DebuggerDisplay => $"Unknown ({Id}, Group)";

@@ -13,7 +13,7 @@ internal class GroupMemberRoleChangedEvent
     public required Guid GroupOpenId { get; init; }
 
     [JsonPropertyName("union_group_openid")]
-    public string? UnionGroupOpenId { get; init; }
+    public string? GroupUnionOpenId { get; init; }
 
     [JsonPropertyName("member_openid")]
     public required string MemberOpenId { get; init; }

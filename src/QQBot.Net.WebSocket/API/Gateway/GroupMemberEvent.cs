@@ -10,7 +10,7 @@ internal class GroupMemberEvent
     public required Guid GroupOpenid { get; init; }
 
     [JsonPropertyName("union_group_openid")]
-    public string? UnionGroupOpenId { get; init; }
+    public string? GroupUnionOpenId { get; init; }
 
     [JsonPropertyName("member_openid")]
     public string? MemberOpenId { get; init; }

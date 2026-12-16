@@ -304,8 +304,9 @@ public partial class QQBotSocketClient
     private async Task HandleUserMessageCreatedAsync(object? payload, string dispatch)
     {
         if (DeserializePayload<MessageCreatedEvent>(payload) is not { } data) return;
-        SocketUser author = State.GetOrAddGlobalUser(data.Author.Id,
+        SocketGlobalUser author = State.GetOrAddGlobalUser(data.Author.Id,
             _ => SocketGlobalUser.Create(this, State, data.Author));
+        author.Update(State, data.Author);
         SocketUserChannel channel = GetOrCreateUserChannel(State, data.Author.Id, author);
         SocketUserMessage message = SocketUserMessage.Create(this, State, channel, author, data, dispatch);
         SocketChannelHelper.AddMessage(channel, this, message);
@@ -321,9 +322,10 @@ public partial class QQBotSocketClient
                 "Received GroupMessageCreated with no GroupId.", payload).ConfigureAwait(false);
             return;
         }
-        SocketUser author = State.GetOrAddGlobalUser(data.Author.Id,
+        SocketGlobalUser author = State.GetOrAddGlobalUser(data.Author.Id,
             _ => SocketGlobalUser.Create(this, State, data.Author));
-        SocketGroupChannel channel = GetOrCreateGroupChannel(State, groupId, data.UnionGroupOpenId);
+        author.Update(State, data.Author);
+        SocketGroupChannel channel = GetOrCreateGroupChannel(State, groupId, data.GroupUnionOpenId);
         SocketUserMessage message = SocketUserMessage.Create(this, State, channel, author, data, dispatch);
         SocketChannelHelper.AddMessage(channel, this, message);
         await TimedInvokeAsync(_messageReceivedEvent, nameof(MessageReceived), message).ConfigureAwait(false);
@@ -334,6 +336,7 @@ public partial class QQBotSocketClient
         if (DeserializePayload<ChannelMessage>(payload) is not { } data) return;
         SocketGuildUser author = State.GetOrAddGuildUser(data.Author.Id,
             _ => SocketGuildUser.Create(this, State, data.Author));
+        author.Update(State, data.Author);
         SocketDMChannel channel = GetOrCreateDMChannel(State, data.GuildId, author);
         SocketUserMessage message = SocketUserMessage.Create(this, State, channel, author, data, dispatch);
         SocketChannelHelper.AddMessage(channel, this, message);
@@ -959,7 +962,7 @@ public partial class QQBotSocketClient
     private async Task HandleGroupRobotAddedAsync(object? payload)
     {
         if (DeserializePayload<GroupBotEvent>(payload) is not { } data) return;
-        if (GetOrCreateGroupChannel(State, data.GroupOpenid, data.UnionGroupOpenId) is not { } channel)
+        if (GetOrCreateGroupChannel(State, data.GroupOpenid, data.GroupUnionOpenId) is not { } channel)
         {
             await UnknownChannelAsync(nameof(JoinedGroup), data.GroupOpenid, payload).ConfigureAwait(false);
             return;
@@ -971,7 +974,7 @@ public partial class QQBotSocketClient
     private async Task HandleGroupRobotRemovedAsync(object? payload)
     {
         if (DeserializePayload<GroupBotEvent>(payload) is not { } data) return;
-        if (GetOrCreateGroupChannel(State, data.GroupOpenid, data.UnionGroupOpenId) is not { } channel)
+        if (GetOrCreateGroupChannel(State, data.GroupOpenid, data.GroupUnionOpenId) is not { } channel)
         {
             await UnknownChannelAsync(nameof(LeftGroup), data.GroupOpenid, payload).ConfigureAwait(false);
             return;
@@ -1031,7 +1034,7 @@ public partial class QQBotSocketClient
     private async Task HandleGroupMemberAddedAsync(object? payload)
     {
         if (DeserializePayload<GroupMemberEvent>(payload) is not { } data) return;
-        SocketGroupChannel channel = GetOrCreateGroupChannel(State, data.GroupOpenid, data.UnionGroupOpenId);
+        SocketGroupChannel channel = GetOrCreateGroupChannel(State, data.GroupOpenid, data.GroupUnionOpenId);
 
         string? memberId = data.MemberOpenId ?? data.UserOpenId ?? data.UserId;
         if (memberId is null)
@@ -1052,7 +1055,7 @@ public partial class QQBotSocketClient
     private async Task HandleGroupMemberRemovedAsync(object? payload)
     {
         if (DeserializePayload<GroupMemberEvent>(payload) is not { } data) return;
-        SocketGroupChannel channel = GetOrCreateGroupChannel(State, data.GroupOpenid, data.UnionGroupOpenId);
+        SocketGroupChannel channel = GetOrCreateGroupChannel(State, data.GroupOpenid, data.GroupUnionOpenId);
 
         string? memberId = data.MemberOpenId ?? data.UserOpenId ?? data.UserId;
         if (memberId is null)
@@ -1073,7 +1076,7 @@ public partial class QQBotSocketClient
     private async Task HandleGroupBotProactiveMessageChangedAsync(object? payload)
     {
         if (DeserializePayload<GroupBotProactiveMessageChangedEvent>(payload) is not { } data) return;
-        SocketGroupChannel channel = GetOrCreateGroupChannel(State, data.GroupOpenId, data.UnionGroupOpenId);
+        SocketGroupChannel channel = GetOrCreateGroupChannel(State, data.GroupOpenId, data.GroupUnionOpenId);
         SocketGroupBotProactiveMessageChangedEvent change = new(channel, data);
         await TimedInvokeAsync(_groupBotProactiveMessageChangedEvent,
             nameof(GroupBotProactiveMessageChanged), change).ConfigureAwait(false);
@@ -1082,7 +1085,7 @@ public partial class QQBotSocketClient
     private async Task HandleGroupBotReceiveScopeChangedAsync(object? payload)
     {
         if (DeserializePayload<GroupBotReceiveScopeChangedEvent>(payload) is not { } data) return;
-        SocketGroupChannel channel = GetOrCreateGroupChannel(State, data.GroupOpenId, data.UnionGroupOpenId);
+        SocketGroupChannel channel = GetOrCreateGroupChannel(State, data.GroupOpenId, data.GroupUnionOpenId);
         SocketGroupBotReceiveScopeChangedEvent change = new(channel, data);
         await TimedInvokeAsync(_groupBotReceiveScopeChangedEvent,
             nameof(GroupBotReceiveScopeChanged), change).ConfigureAwait(false);
@@ -1091,7 +1094,7 @@ public partial class QQBotSocketClient
     private async Task HandleGroupMemberRoleChangedAsync(object? payload)
     {
         if (DeserializePayload<GroupMemberRoleChangedEvent>(payload) is not { } data) return;
-        SocketGroupChannel channel = GetOrCreateGroupChannel(State, data.GroupOpenId, data.UnionGroupOpenId);
+        SocketGroupChannel channel = GetOrCreateGroupChannel(State, data.GroupOpenId, data.GroupUnionOpenId);
         SocketGroupMemberRoleChangedEvent change = new(channel, data);
         await TimedInvokeAsync(_groupMemberRoleChangedEvent,
             nameof(GroupMemberRoleChanged), change).ConfigureAwait(false);
@@ -1100,7 +1103,7 @@ public partial class QQBotSocketClient
     private async Task HandleGroupBotPermissionChangedAsync(object? payload)
     {
         if (DeserializePayload<GroupBotPermissionChangedEvent>(payload) is not { } data) return;
-        SocketGroupChannel channel = GetOrCreateGroupChannel(State, data.GroupOpenId, data.UnionGroupOpenId);
+        SocketGroupChannel channel = GetOrCreateGroupChannel(State, data.GroupOpenId, data.GroupUnionOpenId);
         SocketGroupBotPermissionChangedEvent change = new(channel, data);
         await TimedInvokeAsync(_groupBotPermissionChangedEvent,
             nameof(GroupBotPermissionChanged), change).ConfigureAwait(false);
@@ -1109,7 +1112,7 @@ public partial class QQBotSocketClient
     private async Task HandleGroupMessageRejectedAsync(object? payload)
     {
         if (DeserializePayload<GroupBotEvent>(payload) is not { } data) return;
-        if (GetOrCreateGroupChannel(State, data.GroupOpenid, data.UnionGroupOpenId) is not { } channel)
+        if (GetOrCreateGroupChannel(State, data.GroupOpenid, data.GroupUnionOpenId) is not { } channel)
         {
             await UnknownChannelAsync(nameof(GroupActiveMessageRejected), data.GroupOpenid, payload).ConfigureAwait(false);
             return;
@@ -1121,7 +1124,7 @@ public partial class QQBotSocketClient
     private async Task HandleGroupMessageReceivedAsync(object? payload)
     {
         if (DeserializePayload<GroupBotEvent>(payload) is not { } data) return;
-        if (GetOrCreateGroupChannel(State, data.GroupOpenid, data.UnionGroupOpenId) is not { } channel)
+        if (GetOrCreateGroupChannel(State, data.GroupOpenid, data.GroupUnionOpenId) is not { } channel)
         {
             await UnknownChannelAsync(nameof(GroupActiveMessageAllowed), data.GroupOpenid, payload).ConfigureAwait(false);
             return;

@@ -10,6 +10,7 @@ namespace QQBot.WebSocket;
 public class SocketGuildUser : SocketUser, IGuildUser
 {
     internal SocketGlobalUser _globalUser;
+    private string? _unionOpenId;
 
     /// <inheritdoc />
     internal override SocketGlobalUser GlobalUser => _globalUser;
@@ -31,7 +32,7 @@ public class SocketGuildUser : SocketUser, IGuildUser
     public bool? IsBot { get; private set; }
 
     /// <inheritdoc />
-    public string? UnionOpenId { get; private set; }
+    public override string? UnionOpenId => _unionOpenId;
 
     /// <inheritdoc />
     public string? UnionUserAccount { get; private set; }
@@ -62,7 +63,7 @@ public class SocketGuildUser : SocketUser, IGuildUser
         Username = model.Username;
         Avatar = model.Avatar;
         IsBot = model.IsBot;
-        UnionOpenId = model.UnionOpenId;
+        _unionOpenId = model.UnionOpenId;
         UnionUserAccount = model.UnionUserAccount;
     }
 

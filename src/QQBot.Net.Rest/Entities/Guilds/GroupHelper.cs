@@ -18,7 +18,7 @@ internal static class GroupHelper
             .GetGroupInfoAsync(channel.Id, options).ConfigureAwait(false);
         return new GroupInfo(model.GroupOpenId, model.GroupName ?? string.Empty,
             model.GroupFingerMemo ?? string.Empty, model.GroupClassText ?? string.Empty,
-            model.GroupTags ?? [], model.GroupMemberNum, model.UnionGroupOpenId,
+            model.GroupTags ?? [], model.GroupMemberNum, model.GroupUnionOpenId,
             model.OwnerOpenId, model.OwnerUnionOpenId);
     }
 
