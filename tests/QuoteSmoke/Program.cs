@@ -17,7 +17,8 @@ var image = new { content_type = "image/png", url = "https://example.org/a.png" 
 var current = new { content_type = "image/jpeg", url = "https://example.org/b.jpg", filename = "b.jpg", size = 40 };
 
 async Task<SocketUserMessage> Receive(string id, string text, int kind, string? target = null,
-    object? elements = null, object? files = null, string room = group, string type = "GROUP_MESSAGE_CREATE")
+    object? elements = null, object? files = null, string room = group, string type = "GROUP_MESSAGE_CREATE",
+    object? mentions = null)
 {
     var ext = new List<string> { "msg_idx=" + id + "==" };
     if (target != null) ext.Add("ref_msg_idx=" + target + "==");
@@ -25,7 +26,7 @@ async Task<SocketUserMessage> Receive(string id, string text, int kind, string? 
     {
         id, group_openid = room, author = new { id = "11223344112233441122334411223344" },
         timestamp = "2026-12-14T19:32:00+08:00", content = text, message_type = kind,
-        message_scene = new { ext }, msg_elements = elements, attachments = files
+        message_scene = new { ext }, msg_elements = elements, attachments = files, mentions
     });
     received = null;
     await (Task)dispatch.Invoke(client, [1, type, null, data])!;
@@ -52,4 +53,26 @@ var text = await Receive("text", "新", 103, elements: new[] { new { content = "
 if (text.QuotedContent != "旧") throw new Exception("Missing text without reference index");
 var history = await Receive("history", "", 102, elements: new[] { new { content = "聊天记录" } });
 if (history.HasQuote) throw new Exception("Forwarded history misidentified as a quote");
-Console.WriteLine("7 gateway scenarios passed");
+const string memberOpenId = "DDAABBCCDDAABBCCDDAABBCCDDAABBCC";
+var mentioned = await Receive("mentions", "天气", 0, mentions: new[]
+{
+    new
+    {
+        id = memberOpenId,
+        username = "目标用户",
+        bot = false,
+        member_openid = memberOpenId,
+        member_role = "member",
+        member_nickname = "群昵称",
+        is_you = false,
+        scope = "single"
+    }
+});
+var target = mentioned.Mentions.Single();
+if (target.Id != memberOpenId || target.MemberOpenId != Guid.ParseExact(memberOpenId, "N") ||
+    target.Username != "目标用户" || target.MemberNickname != "群昵称" ||
+    target.IsBot != false || target.IsYou != false || target.Scope != "single")
+    throw new Exception("Group message mentions were not mapped");
+var noMentions = await Receive("no-mentions", "普通消息", 0);
+if (noMentions.Mentions.Count != 0) throw new Exception("Missing mentions should produce an empty collection");
+Console.WriteLine("9 gateway scenarios passed");

@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Diagnostics;
 using QQBot.API;
 using QQBot.API.Gateway;
@@ -11,6 +12,13 @@ namespace QQBot.WebSocket;
 [DebuggerDisplay("{DebuggerDisplay,nq}")]
 public class SocketUserMessage : SocketMessage, IUserMessage
 {
+    private ImmutableArray<SocketMessageMention> _mentions = [];
+
+    /// <summary>
+    ///     获取此消息中被提及的用户。
+    /// </summary>
+    public IReadOnlyCollection<SocketMessageMention> Mentions => _mentions;
+
     /// <inheritdoc cref="QQBot.IUserMessage.ReplyReference"/>
     public MessageReference? ReplyReference { get; private set; }
 
@@ -37,6 +45,9 @@ public class SocketUserMessage : SocketMessage, IUserMessage
     {
         SocketUserMessage entity = new(client, model.Id, channel, author, MessageSource.User);
         entity.Update(state, model);
+        entity._mentions = model.Mentions is { Length: > 0 } mentions
+            ? [..mentions.Select(x => new SocketMessageMention(x))]
+            : [];
         if (model.MessageScene?.MessageIndex is { Length: > 0 } replyReferenceId)
             entity.ReplyReference = new MessageReference(replyReferenceId);
         if (model.MessageType == 103 || model.MessageScene?.ReferenceIndex is not null)
@@ -74,6 +85,9 @@ public class SocketUserMessage : SocketMessage, IUserMessage
     {
         SocketUserMessage entity = new(client, model.Id, channel, author, MessageSource.User);
         entity.Update(state, model);
+        entity._mentions = model.Mentions is { Length: > 0 } mentions
+            ? [..mentions.Select(x => new SocketMessageMention(x))]
+            : [];
         return entity;
     }
 
